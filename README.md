@@ -1,4 +1,16 @@
-# PROJECT NEURAL VISION
+# PROJECT AIR GUITAR (sobre o Neural Vision)
+
+## Violão no ar
+
+1. `npm install` e `npm run dev`, abra o endereço e clique em **INICIAR INSTRUMENTO** (liga som e câmera).
+2. Fique a um braço ou mais da câmera e passe os dedos pelas cordas, para cima ou para baixo.
+3. Teclas 1 a 9 trocam a afinação/acorde. Se tocar notas demais, escolha **Só o indicador**.
+
+Cordas de cima para baixo vão do grave ao agudo. Os sons são sintetizados no navegador (não são gravações de um violão).
+Com o instrumento ativo, o rosto é analisado em quadros alternados; desligar **Rastrear rosto** reduz o atraso.
+
+Módulos: `src/audio/` (som), `src/interaction/` (cruzamento das cordas), `src/visual/` (cordas e partículas),
+`src/components/InstrumentControls.js` (painel).
 
 Rastreamento de mãos (até 2, 21 pontos cada) e rosto em tempo real no navegador, com MediaPipe Tasks Vision.
 

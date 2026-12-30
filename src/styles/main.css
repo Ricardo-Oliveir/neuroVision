@@ -109,3 +109,9 @@ summary { cursor: pointer; color: var(--muted); }
   .stage { height: 65dvh; }
   aside { border-left: 0; }
 }
+
+.instrument #i-start { width: 100%; padding: 11px; font-weight: 700; color: var(--green); border-color: var(--green); }
+.instrument p { margin: 6px 0 10px; color: var(--muted); font-size: 12px; }
+.controls .field { flex-direction: column; align-items: stretch; gap: 3px; }
+select { background: var(--bg); color: var(--text); border: 1px solid #27546a; padding: 6px; font: inherit; }
+.instrument dt { white-space: nowrap; }

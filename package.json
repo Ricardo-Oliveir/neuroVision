@@ -11,9 +11,11 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@mediapipe/tasks-vision": "1.5.0"
+    "@mediapipe/tasks-vision": "1.5.0",
+    "tone": "^15.1.22"
   },
   "devDependencies": {
+    "@audio-samples/piano-mp3-velocity8": "^1.0.5",
     "vite": "^8.0.0"
   }
 }

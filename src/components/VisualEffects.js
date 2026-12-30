@@ -100,6 +100,8 @@ export class VisualEffects {
     ctx.lineJoin = 'round';
 
     if (face && faceTask) this.drawFace(face.map(map), faceTask, colors, k, scan, time);
+    // Camada do instrumento: atrás das mãos, para os dedos aparecerem na frente das cordas.
+    this.layer?.draw(ctx, { x, y, w, h, unit: this.unit }, time, dt);
     for (const hand of hands) this.drawHand(hand, hand.points.map(map), handConnections, colors, k, time);
     this.drawTrails(colors, k, time);
     if (settings.particles) this.drawParticles(dt, k);

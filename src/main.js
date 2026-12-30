@@ -6,6 +6,7 @@ import { FaceTracking } from './components/FaceTracking.js';
 import { GestureRecognizer } from './components/GestureRecognition.js';
 import { VisualEffects } from './components/VisualEffects.js';
 import { Dashboard } from './components/Dashboard.js';
+import { InstrumentControls } from './components/InstrumentControls.js';
 import { handOrientation } from './utils/geometry.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +19,9 @@ const faceTracker = new FaceTracking();
 const gestures = new GestureRecognizer();
 const effects = new VisualEffects($('canvas'), video);
 const dashboard = new Dashboard();
+
+const instrument = new InstrumentControls({ settings, onStart: () => start() });
+effects.layer = instrument;
 
 const emptyGestures = () => ({ hands: [], pair: null });
 let running = false;
@@ -110,6 +114,7 @@ function stop(errorMessage) {
   faceTracker.reset();
   gestures.reset();
   effects.reset();
+  instrument.reset();
   const canvas = $('canvas');
   canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
   dashboard.clear(settings);
@@ -136,8 +141,11 @@ function detect() {
   state.frame++;
   try {
     // Em máquinas lentas o rosto é analisado em quadros alternados.
-    const slow = state.latency > 30;
-    if (settings.hands) state.hands = handTracker.detect(video, now);
+    const slow = instrument.active || state.latency > 30;
+    if (settings.hands) {
+      state.hands = handTracker.detect(video, now);
+      instrument.update(state.hands, now); // toca antes do rosto, para o som sair mais cedo
+    }
     if (settings.face && (!slow || state.frame % 2 === 0)) state.face = faceTracker.detect(video, now);
     state.errors = 0;
   } catch (err) {
@@ -206,6 +214,7 @@ function render(time) {
     settings,
     time,
   );
+  instrument.setHandCount(state.hands.length);
   dashboard.update(
     {
       ...state,

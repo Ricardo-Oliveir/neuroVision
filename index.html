@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Project Neural Vision</title>
+  <title>Project Air Guitar</title>
   <link rel="icon" href="data:," />
 </head>
 <body data-state="idle">
   <header>
-    <h1>PROJECT <b>NEURAL VISION</b></h1>
+    <h1>PROJECT <b>AIR GUITAR</b></h1>
     <span class="live">LIVE</span>
     <span class="system">Sistema: <span id="system-state">Em espera</span></span>
     <button id="toggle-camera" type="button">Iniciar câmera</button>
@@ -33,6 +33,25 @@
     </section>
 
     <aside>
+      <section class="controls instrument">
+        <h3>Violão no ar</h3>
+        <button type="button" id="i-start">INICIAR INSTRUMENTO</button>
+        <p id="i-status" role="status">Ativa o som e a câmera.</p>
+        <label class="field">Instrumento <select id="i-instrument"></select></label>
+        <label class="field">Escala / acorde <select id="i-scale"></select></label>
+        <label class="field">Dedos que tocam <select id="i-fingers">
+          <option value="all">Todos</option><option value="index">Só o indicador</option></select></label>
+        <label class="range">Volume <input type="range" id="i-volume" min="0" max="100" value="80" /></label>
+        <label class="range">Sensibilidade <input type="range" id="i-sensitivity" min="1" max="10" value="7" /></label>
+        <label><input type="checkbox" id="i-guitar" checked /> Desenho do violão</label>
+        <div class="buttons"><button type="button" id="i-mute" aria-pressed="false">SILENCIAR</button></div>
+        <dl>
+          <dt>Notas tocadas</dt><dd id="i-count">0</dd>
+          <dt>Última nota</dt><dd id="i-last">–</dd>
+          <dt>Mãos detectadas</dt><dd id="i-hands">0</dd>
+        </dl>
+      </section>
+
       <section class="gesture">
         <h3>Gesto identificado</h3>
         <output id="t-gesture">—</output>
