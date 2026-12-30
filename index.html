@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Project Neural Vision</title>
+  <link rel="icon" href="data:," />
+</head>
+<body data-state="idle">
+  <header>
+    <h1>PROJECT <b>NEURAL VISION</b></h1>
+    <span class="live">LIVE</span>
+    <span class="system">Sistema: <span id="system-state">Em espera</span></span>
+    <button id="toggle-camera" type="button">Iniciar câmera</button>
+  </header>
+
+  <main>
+    <section class="stage">
+      <video id="video" playsinline muted></video>
+      <canvas id="canvas" aria-label="Imagem da câmera com rastreamento"></canvas>
+      <div id="intro">
+        <div class="reticle" aria-hidden="true"></div>
+        <h2>Visão computacional em tempo real</h2>
+        <p>A câmera é analisada no seu próprio navegador. Nenhuma imagem é enviada.</p>
+        <ul id="boot" hidden>
+          <li id="boot-camera">Acesso à câmera</li>
+          <li id="boot-hands">Modelo de mãos</li>
+          <li id="boot-face">Modelo facial</li>
+        </ul>
+        <p id="error" role="alert" hidden></p>
+        <button id="start-intro" type="button">Ativar câmera</button>
+      </div>
+    </section>
+
+    <aside>
+      <section class="gesture">
+        <h3>Gesto identificado</h3>
+        <output id="t-gesture">—</output>
+        <div id="t-handcards"></div>
+      </section>
+
+      <section>
+        <h3>Telemetria</h3>
+        <dl>
+          <dt>Mãos detectadas</dt><dd id="t-hands">0</dd>
+          <dt>Pontos rastreados</dt><dd id="t-points">0</dd>
+          <dt>Rosto</dt><dd id="t-face">–</dd>
+          <dt>FPS da tela</dt><dd id="t-fps">–</dd>
+          <dt>FPS da análise</dt><dd id="t-dfps">–</dd>
+          <dt>Latência</dt><dd id="t-latency">–</dd>
+          <dt>Câmera</dt><dd id="t-camera">Desligada</dd>
+          <dt>Resolução</dt><dd id="t-res">–</dd>
+          <dt>Processador</dt><dd id="t-delegate">–</dd>
+        </dl>
+      </section>
+
+      <section class="controls">
+        <h3>Controles</h3>
+        <label><input type="checkbox" id="c-hands" checked /> Rastrear mãos</label>
+        <label><input type="checkbox" id="c-face" checked /> Rastrear rosto</label>
+        <label><input type="checkbox" id="c-particles" checked /> Partículas</label>
+        <label><input type="checkbox" id="c-mirror" checked /> Espelhar imagem</label>
+        <label><input type="checkbox" id="c-scan" /> Modo escaneamento</label>
+        <label class="range">Intensidade <output id="c-intensity-out"></output>
+          <input type="range" id="c-intensity" min="20" max="150" value="100" /></label>
+        <div class="buttons">
+          <button type="button" id="c-colors">Trocar cores</button>
+          <button type="button" id="c-fullscreen">Tela cheia</button>
+        </div>
+        <details>
+          <summary>Sensibilidade dos gestos</summary>
+          <label class="range">Limiar da pinça <output id="c-pinch-out"></output>
+            <input type="range" id="c-pinch" min="15" max="50" value="30" /></label>
+          <label class="range">Tempo para confirmar <output id="c-hold-out"></output>
+            <input type="range" id="c-hold" min="50" max="500" step="10" value="180" /></label>
+          <label class="range">Velocidade de movimento rápido <output id="c-speed-out"></output>
+            <input type="range" id="c-speed" min="2" max="12" value="5" /></label>
+        </details>
+      </section>
+
+      <section>
+        <h3>Eventos</h3>
+        <ol id="t-log"></ol>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
