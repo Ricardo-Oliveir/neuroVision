@@ -33,7 +33,6 @@ export class AudioEngine {
   /** Gera de antemão todas as notas, para não haver atraso na hora de tocar. */
   prepare(instrument, notes) {
     if (!this.ready) return;
-    this.instrument = instrument;
     const rate = Tone.getContext().sampleRate;
     for (const note of notes) {
       const key = `${instrument}:${note}`;
@@ -43,8 +42,8 @@ export class AudioEngine {
     }
   }
 
-  play(note, intensity = 0.7, delay = 0) {
-    const buffer = this.buffers.get(`${this.instrument}:${note}`);
+  play(instrument, note, intensity = 0.7) {
+    const buffer = this.buffers.get(`${instrument}:${note}`);
     if (!this.ready || this.muted || !buffer) return;
     if (this.voices.size >= MAX_VOICES) this.release(this.voices.values().next().value);
     const gain = new Tone.Gain(0.25 + 0.75 * intensity).connect(this.bus);
@@ -56,7 +55,7 @@ export class AudioEngine {
       gain.dispose();
     };
     this.voices.add(voice);
-    source.start(Tone.now() + delay);
+    source.start(Tone.now());
   }
 
   release(voice) {

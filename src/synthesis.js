@@ -117,10 +117,38 @@ function synth(freq, sampleRate) {
   return out;
 }
 
+/** Peças da bateria, sintetizadas. */
+function drum(name, sampleRate) {
+  const seconds = { bumbo: 0.6, caixa: 0.35, chimbal: 0.12, tom: 0.5, surdo: 0.8, prato: 1.8 }[name];
+  const out = new Float32Array(Math.floor(sampleRate * seconds));
+  const noise = random(name.length * 7919);
+  const tones = { bumbo: [150, 48, 0.035, 8], tom: [230, 140, 0.08, 9], surdo: [140, 80, 0.1, 6], caixa: [240, 180, 0.03, 22] };
+  let phase = 0, low = 0, previous = 0;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / sampleRate;
+    const white = noise();
+    const high = white - previous; // diferença entre amostras: ruído agudo, "metálico"
+    previous = white;
+    low += 0.5 * (white - low);
+    let v = 0;
+    if (tones[name]) {
+      const [from, to, sweep, decay] = tones[name];
+      phase += (2 * Math.PI * (to + (from - to) * Math.exp(-t / sweep))) / sampleRate;
+      v = Math.sin(phase) * Math.exp(-t * decay);
+    }
+    if (name === 'caixa') v = v * 0.6 + low * Math.exp(-t * 16);
+    if (name === 'chimbal') v = high * Math.exp(-t * 45);
+    if (name === 'prato') v = (high * 0.7 + low * 0.3) * Math.exp(-t * 3);
+    out[i] = v;
+  }
+  return out;
+}
+
 export function renderNote(instrument, note, sampleRate) {
-  const freq = noteFrequency(note);
+  const freq = instrument === 'drums' ? 0 : noteFrequency(note);
   const data =
-    instrument === 'piano' ? piano(freq, sampleRate)
+    instrument === 'drums' ? drum(note, sampleRate)
+    : instrument === 'piano' ? piano(freq, sampleRate)
     : instrument === 'synth' ? synth(freq, sampleRate)
     : pluck(freq, sampleRate, PLUCKED[instrument]);
   let peak = 0;

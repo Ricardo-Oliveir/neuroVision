@@ -6,6 +6,8 @@
 Abra o endereço mostrado no Chrome ou Edge e clique em **Começar** (Node 22.12+; a primeira vez precisa de internet).
 
 - **Criar corda:** pinça (polegar + indicador) nas duas mãos, afaste, solte os dedos.
+- **Bateria (tecla 2):** bata com o indicador, de cima para baixo, em cada peça.
+- **Teclado (tecla 3):** desça o dedo sobre a tecla. O botão "dedos" libera todos os dedos. Tecla 1 volta às cordas.
 - **Visual:** tecla V ou "trocar visual" alterna entre luzes nos dedos (Mi maior) e esqueleto com registro (escala japonesa).
 - **Nota:** corda curta = aguda, corda longa = grave.
 - **Tocar:** passe um dedo através da corda.

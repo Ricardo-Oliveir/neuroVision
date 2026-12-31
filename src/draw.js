@@ -1,3 +1,6 @@
+import { PADS } from './drums.js';
+import { AREA, KEYS } from './keyboard.js';
+
 // Polegar, indicador, médio, anelar, mínimo
 const TIPS = [
   { i: 4, color: '#ffa64d' },
@@ -35,7 +38,7 @@ export class Renderer {
     }
   }
 
-  draw(hands, strings, connections, mirrored, time, style) {
+  draw(hands, strings, connections, mirrored, time, style, mode, drums, keyboard) {
     const { canvas, ctx, video } = this;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const cw = Math.round(canvas.clientWidth * dpr);
@@ -73,6 +76,9 @@ export class Renderer {
     const P = (p) => ({ x: x + (mirrored ? 1 - p.x : p.x) * w, y: y + p.y * h });
     ctx.lineCap = 'round';
 
+    const rect = { x, y, w, h, unit };
+    if (mode === 'bateria') this.drumKit(drums, rect, time);
+    if (mode === 'teclado') this.piano(keyboard, rect, time);
     if (neon) this.lights(hands, P, unit, time);
     for (const hand of neon ? [] : hands) {
       const pts = hand.points.map(P);
@@ -93,7 +99,7 @@ export class Renderer {
       }
     }
 
-    const all = strings.pulling ? [...strings.list, strings.pulling] : strings.list;
+    const all = mode !== 'cordas' ? [] : strings.pulling ? [...strings.list, strings.pulling] : strings.list;
     for (const s of all) this.string(s, S, unit, time);
     for (const id of this.plucks.keys()) if (!all.some((s) => s.id === id)) this.plucks.delete(id);
 
@@ -128,7 +134,7 @@ export class Renderer {
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      if (this.title) {
+      if (this.title && mode === 'cordas') {
         ctx.fillStyle = '#f2ece8';
         ctx.font = `italic ${19 * unit}px ${SERIF}`;
         ctx.fillText(`${this.title} string`, x + 16 * unit, y + 30 * unit);
@@ -192,6 +198,60 @@ export class Renderer {
     this.ctx.beginPath();
     this.ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     this.ctx.fill();
+  }
+
+  drumKit(drums, { x, y, w, h, unit }, time) {
+    const { ctx } = this;
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${13 * unit}px ui-monospace, Consolas, monospace`;
+    for (const pad of PADS) {
+      const hit = Math.max(0, 1 - (time - (drums.flash.get(pad.id) ?? -1e9)) / 280);
+      const grow = 1 + hit * 0.08;
+      ctx.beginPath();
+      ctx.ellipse(x + pad.x * w, y + pad.y * h, pad.rx * w * grow, pad.ry * h * grow, 0, 0, Math.PI * 2);
+      ctx.fillStyle = pad.color;
+      ctx.globalAlpha = 0.12 + hit * 0.5;
+      ctx.fill();
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = pad.color;
+      ctx.lineWidth = (2 + hit * 5) * unit;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(pad.name, x + pad.x * w, y + pad.y * h + 4 * unit);
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'start';
+  }
+
+  piano(keyboard, { x, y, w, h, unit }, time) {
+    const { ctx } = this;
+    const top = y + AREA.top * h;
+    const height = (AREA.bottom - AREA.top) * h;
+    ctx.textAlign = 'center';
+    ctx.font = `700 ${11 * unit}px ui-monospace, Consolas, monospace`;
+    // brancas primeiro, pretas por cima
+    for (const key of [...KEYS].sort((a, b) => a.black - b.black)) {
+      const hit = Math.max(0, 1 - (time - (keyboard.pressed.get(key.note) ?? -1e9)) / 300);
+      const left = x + key.x0 * w;
+      const size = (key.x1 - key.x0) * w;
+      const tall = key.black ? height * 0.6 : height;
+      ctx.fillStyle = key.black ? 'rgba(10,12,20,.88)' : 'rgba(235,242,255,.34)';
+      ctx.fillRect(left, top, size, tall);
+      if (hit) {
+        ctx.globalAlpha = hit;
+        ctx.fillStyle = '#7fd4ff';
+        ctx.fillRect(left, top, size, tall);
+        ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,.7)';
+      ctx.lineWidth = unit;
+      ctx.strokeRect(left, top, size, tall);
+      if (!key.black) {
+        ctx.fillStyle = '#fff';
+        ctx.fillText(key.note, left + size / 2, top + height - 8 * unit);
+      }
+    }
+    ctx.textAlign = 'start';
   }
 
   circle(p, r, color) {

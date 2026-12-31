@@ -10,11 +10,15 @@
   <video id="video" playsinline muted></video>
   <canvas id="canvas" aria-label="Câmera com as mãos e as cordas"></canvas>
   <div id="intro">
-    <p>Faça pinça com as duas mãos e afaste para puxar uma corda. Solte os dedos para prendê-la no ar. Depois passe o dedo por ela para tocar.</p>
+    <p>Faça pinça com as duas mãos e afaste para puxar uma corda. Solte os dedos para prendê-la no ar. Depois passe o dedo por ela para tocar. Há também bateria e teclado nos botões do topo.</p>
     <button type="button" id="start">Começar</button>
     <p id="error" role="alert"></p>
   </div>
   <nav id="tools" hidden>
+    <button type="button" data-mode="cordas" aria-pressed="true">cordas</button>
+    <button type="button" data-mode="bateria" aria-pressed="false">bateria</button>
+    <button type="button" data-mode="teclado" aria-pressed="false">teclado</button>
+    <button type="button" id="fingers" hidden>dedos: indicador</button>
     <button type="button" id="style">trocar visual</button>
     <button type="button" id="clear">limpar</button>
   </nav>
