@@ -117,28 +117,37 @@ function synth(freq, sampleRate) {
   return out;
 }
 
-/** Peças da bateria, sintetizadas. */
+/** Peças da bateria, sintetizadas. Os metais somam ondas quadradas desafinadas entre si. */
 function drum(name, sampleRate) {
-  const seconds = { bumbo: 0.6, caixa: 0.35, chimbal: 0.12, tom: 0.5, surdo: 0.8, prato: 1.8 }[name];
+  const seconds = { bumbo: 0.7, caixa: 0.4, chimbal: 0.14, tom: 0.6, surdo: 0.9, prato: 2.2, conducao: 1.6 }[name];
   const out = new Float32Array(Math.floor(sampleRate * seconds));
   const noise = random(name.length * 7919);
-  const tones = { bumbo: [150, 48, 0.035, 8], tom: [230, 140, 0.08, 9], surdo: [140, 80, 0.1, 6], caixa: [240, 180, 0.03, 22] };
-  let phase = 0, low = 0, previous = 0;
+  const tones = { bumbo: [160, 46, 0.03, 7], tom: [220, 135, 0.07, 7.5], surdo: [130, 72, 0.09, 5], caixa: [260, 185, 0.02, 20] };
+  const metal = [205.3, 304.4, 369.6, 522.7, 540, 800];
+  let phase = 0, low = 0, previous = 0, hp = 0, hpIn = 0;
   for (let i = 0; i < out.length; i++) {
     const t = i / sampleRate;
     const white = noise();
-    const high = white - previous; // diferença entre amostras: ruído agudo, "metálico"
+    low += 0.55 * (white - low);
+    let square = 0;
+    for (const f of metal) square += (f * 2.3 * t) % 1 < 0.5 ? 1 : -1;
+    const source = square / 6 + white * 0.6;
+    hp = 0.55 * (hp + source - hpIn); // passa-altas
+    hpIn = source;
+    const sizzle = hp + 0.5 * (white - previous);
     previous = white;
-    low += 0.5 * (white - low);
     let v = 0;
     if (tones[name]) {
       const [from, to, sweep, decay] = tones[name];
       phase += (2 * Math.PI * (to + (from - to) * Math.exp(-t / sweep))) / sampleRate;
       v = Math.sin(phase) * Math.exp(-t * decay);
+      v += white * 0.35 * Math.exp(-t * 180); // ataque da baqueta
     }
-    if (name === 'caixa') v = v * 0.6 + low * Math.exp(-t * 16);
-    if (name === 'chimbal') v = high * Math.exp(-t * 45);
-    if (name === 'prato') v = (high * 0.7 + low * 0.3) * Math.exp(-t * 3);
+    if (name === 'bumbo') v = Math.tanh(v * 2);
+    if (name === 'caixa') v = v * 0.55 + (white * 0.5 + low * 0.5) * Math.exp(-t * 14);
+    if (name === 'chimbal') v = sizzle * Math.exp(-t * 38);
+    if (name === 'prato') v = sizzle * (0.7 * Math.exp(-t * 2.2) + 0.3 * Math.exp(-t * 12));
+    if (name === 'conducao') v = sizzle * 0.35 * Math.exp(-t * 3) + (Math.sin(2 * Math.PI * 3100 * t) + Math.sin(2 * Math.PI * 4630 * t)) * 0.12 * Math.exp(-t * 4);
     out[i] = v;
   }
   return out;

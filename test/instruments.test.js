@@ -14,7 +14,7 @@ const path = (x, ...ys) => ys.map((y) => [hand(x, y)]);
 const snare = PADS.find((p) => p.id === 'caixa');
 
 test('bateria: golpe para baixo toca uma vez; subir e bater de novo repete', () => {
-  const hits = play(new Drums(), path(snare.x, 0.6, 0.65, 0.78, 0.8, 0.82, 0.65, 0.8));
+  const hits = play(new Drums(), path(snare.x, 0.5, 0.55, 0.74, 0.78, 0.8, 0.55, 0.75));
   assert.deepEqual(hits.map((h) => h.pad.id), ['caixa', 'caixa']);
 });
 
@@ -40,6 +40,27 @@ test('teclado: deslizar por baixo ou subir não toca', () => {
   const slide = [0.1, 0.3, 0.5, 0.7].map((x) => [hand(x, 0.75)]);
   assert.equal(play(k, slide).length, 0);
   assert.equal(play(new Keyboard(), path(0.5, 0.8, 0.7, 0.6, 0.5)).length, 0);
+});
+
+/** Mão parada sobre o teclado; só o dedo indicado dobra. */
+function still(x, tipY, tip = 12) {
+  const points = Array.from({ length: 21 }, () => ({ x: 1 - x, y: 0.68 }));
+  points[0] = { x: 1 - x, y: 0.88 };
+  points[9] = { x: 1 - x, y: 0.72 };
+  points[tip - 3] = { x: 1 - x, y: 0.7 };
+  points[tip] = { x: 1 - x, y: tipY };
+  return [{ id: 'D', points }];
+}
+
+test('teclado: dobrar um dedo com a mão parada toca uma vez por toque', () => {
+  const x = middleOf('A4');
+  const frames = [0.66, 0.66, 0.7, 0.75, 0.75, 0.75, 0.66, 0.66, 0.71, 0.76, 0.76].map((y) => still(x, y));
+  assert.deepEqual(play(new Keyboard(), frames).map((h) => h.key.note), ['A4', 'A4']);
+});
+
+test('teclado: tremor do dedo não toca', () => {
+  const frames = Array.from({ length: 40 }, (_, i) => still(0.5, 0.7 + (i % 2) * 0.008));
+  assert.equal(play(new Keyboard(), frames).length, 0);
 });
 
 test('teclado: as duas mãos tocam juntas', () => {

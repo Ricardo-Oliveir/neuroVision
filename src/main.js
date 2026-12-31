@@ -96,7 +96,6 @@ function setMode(next) {
     button.setAttribute('aria-pressed', button.dataset.mode === mode);
   }
   $('clear').hidden = mode !== 'cordas';
-  $('fingers').hidden = mode !== 'teclado';
   $('panel').hidden = !running || style === 'neon' || mode !== 'cordas';
 }
 
@@ -209,11 +208,6 @@ $('style').addEventListener('click', switchStyle);
 for (const button of document.querySelectorAll('[data-mode]')) {
   button.addEventListener('click', () => setMode(button.dataset.mode));
 }
-$('fingers').addEventListener('click', () => {
-  keyboard.allFingers = !keyboard.allFingers;
-  keyboard.reset();
-  $('fingers').textContent = keyboard.allFingers ? 'dedos: todos' : 'dedos: indicador';
-});
 window.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey || e.altKey) return;
