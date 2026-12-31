@@ -1,6 +1,6 @@
 import { HandLandmarker } from '@mediapipe/tasks-vision';
 import { createLandmarker } from './vision.js';
-import { LandmarkSmoother } from '../utils/smoothing.js';
+import { LandmarkSmoother } from './smoothing.js';
 
 const MODEL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';

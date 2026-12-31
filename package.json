@@ -1,5 +1,5 @@
 {
-  "name": "project-neural-vision",
+  "name": "cordas-no-ar",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,6 @@
     "tone": "^15.1.22"
   },
   "devDependencies": {
-    "@audio-samples/piano-mp3-velocity8": "^1.0.5",
     "vite": "^8.0.0"
   }
 }
