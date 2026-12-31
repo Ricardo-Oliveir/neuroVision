@@ -22,3 +22,6 @@ button:disabled { cursor: wait; opacity: .7; }
 #log li { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; line-height: 16px; }
 #log span { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 600px) { #log { height: 72px; display: flex; flex-direction: column; justify-content: flex-end; } }
+#song { position: fixed; top: 52px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#song select, #song button { font: inherit; font-size: 13px; color: #e6edf3; background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 8px 10px; max-width: 100%; }
+#play { min-width: 92px; border-color: #6bf0a8 !important; color: #6bf0a8 !important; font-weight: 700; }

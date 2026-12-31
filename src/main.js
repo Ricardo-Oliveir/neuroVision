@@ -4,8 +4,9 @@ import { HandTracking } from './HandTracking.js';
 import { AudioEngine } from './AudioEngine.js';
 import { Strings, SCALES } from './strings.js';
 import { Renderer } from './draw.js';
-import { Drums, PADS } from './drums.js';
 import { Keyboard, KEYS } from './keyboard.js';
+import { SongPlayer } from './player.js';
+import { SONGS } from './songs.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('video');
@@ -14,7 +15,8 @@ const tracker = new HandTracking();
 const audio = new AudioEngine();
 const strings = new Strings();
 const renderer = new Renderer($('canvas'), video);
-const drums = new Drums();
+const player = new SongPlayer();
+let lastTick = 0;
 const keyboard = new Keyboard();
 let mode = 'cordas';
 
@@ -70,19 +72,23 @@ function handle(events, time) {
 function play(now, time) {
   if (mode === 'cordas') {
     handle(strings.update(hands, { aspect: video.videoWidth / video.videoHeight, mirrored: true, time: now }), time);
-  } else if (mode === 'bateria') {
-    for (const hit of drums.update(hands, now)) {
-      audio.play('drums', hit.pad.id, hit.intensity);
-      drums.flash.set(hit.pad.id, time);
-      log(`batida ${Math.round(hit.speed * video.videoHeight)} px/s`, hit.pad.name.toLowerCase(), hit.pad.color);
-    }
   } else {
     for (const hit of keyboard.update(hands, now)) {
       audio.play('piano', hit.key.note, hit.intensity);
       keyboard.pressed.set(hit.key.note, time);
-      log(`tecla ${Math.round(hit.speed * video.videoHeight)} px/s`, `tocar ${hit.key.note}`, '#67e8f9');
+      player.press(hit.key.note);
     }
   }
+}
+
+/** Faz as notas caírem; no modo "ouvir", toca e acende as teclas sozinho. */
+function advanceSong(time) {
+  for (const n of player.tick((time - lastTick) / 1000)) {
+    audio.play('piano', n.note, 0.8);
+    keyboard.pressed.set(n.note, time);
+  }
+  lastTick = time;
+  $('play').textContent = player.playing ? 'Parar' : 'Tocar';
 }
 
 function setMode(next) {
@@ -90,8 +96,9 @@ function setMode(next) {
   strings.pulling = null;
   strings.pinches.clear();
   strings.tracker.reset();
-  drums.reset();
   keyboard.reset();
+  player.stop();
+  $('song').hidden = mode !== 'teclado';
   for (const button of document.querySelectorAll('[data-mode]')) {
     button.setAttribute('aria-pressed', button.dataset.mode === mode);
   }
@@ -129,7 +136,8 @@ function loop(time) {
     frames = 0;
     since = time;
   }
-  renderer.draw(hands, strings, tracker.connections, true, time, style, mode, drums, keyboard);
+  advanceSong(time);
+  renderer.draw(hands, strings, tracker.connections, true, time, style, mode, keyboard, player);
   $('perf').textContent = `${fps} fps  ${Math.round(latency)} ms`;
   const points = hands.length * 21;
   $('summary').textContent =
@@ -144,7 +152,6 @@ async function start() {
     button.textContent = 'Ativando som…';
     await audio.start(); // dentro do clique, por exigência do navegador
     audio.prepare('nylon', Object.values(SCALES).flatMap((s) => s.notes));
-    audio.prepare('drums', PADS.map((p) => p.id));
     audio.prepare('piano', KEYS.map((k) => k.note));
     button.textContent = 'Abrindo câmera…';
     await camera.start().catch((e) => {
@@ -156,6 +163,7 @@ async function start() {
     since = performance.now();
     $('intro').hidden = true;
     $('tools').hidden = false;
+    $('song').hidden = mode !== 'teclado';
     $('panel').hidden = style === 'neon' || mode !== 'cordas';
     frame = requestAnimationFrame(loop);
   } catch (err) {
@@ -171,8 +179,9 @@ function stop(message = '') {
   tracker.reset();
   audio.stopAll();
   strings.clear();
-  drums.reset();
   keyboard.reset();
+  player.stop();
+  $('song').hidden = true;
   renderer.reset();
   hands = [];
   $('intro').hidden = false;
@@ -208,13 +217,22 @@ $('style').addEventListener('click', switchStyle);
 for (const button of document.querySelectorAll('[data-mode]')) {
   button.addEventListener('click', () => setMode(button.dataset.mode));
 }
+$('song-name').replaceChildren(...Object.entries(SONGS).map(([id, song]) => new Option(song.title, id)));
+$('play').addEventListener('click', () => {
+  if (player.playing) player.stop();
+  else {
+    keyboard.reset();
+    player.start(SONGS[$('song-name').value], $('song-mode').value);
+  }
+});
+for (const id of ['song-name', 'song-mode']) $(id).addEventListener('change', () => player.stop());
+
 window.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('select')) return;
   if (key === 'c') clear('tecla C');
   if (key === 'v') switchStyle();
   if (key === '1') setMode('cordas');
-  if (key === '2') setMode('bateria');
-  if (key === '3') setMode('teclado');
+  if (key === '2') setMode('teclado');
   if (key === 'f') fullscreen();
 });

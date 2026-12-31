@@ -1,4 +1,3 @@
-import { drawDrums, drawSticks } from './drawDrums.js';
 import { drawPiano } from './drawPiano.js';
 
 // Polegar, indicador, médio, anelar, mínimo
@@ -38,7 +37,7 @@ export class Renderer {
     }
   }
 
-  draw(hands, strings, connections, mirrored, time, style, mode, drums, keyboard) {
+  draw(hands, strings, connections, mirrored, time, style, mode, keyboard, player) {
     const { canvas, ctx, video } = this;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const cw = Math.round(canvas.clientWidth * dpr);
@@ -77,8 +76,7 @@ export class Renderer {
     ctx.lineCap = 'round';
 
     const rect = { x, y, w, h, unit };
-    if (mode === 'bateria') drawDrums(ctx, drums, rect, time);
-    if (mode === 'teclado') drawPiano(ctx, keyboard, rect, time);
+    if (mode === 'teclado') drawPiano(ctx, keyboard, player, rect, time);
     if (neon) this.lights(hands, P, unit, time);
     for (const hand of neon ? [] : hands) {
       const pts = hand.points.map(P);
@@ -99,7 +97,6 @@ export class Renderer {
       }
     }
 
-    if (mode === 'bateria') drawSticks(ctx, hands, P, unit);
     const all = mode !== 'cordas' ? [] : strings.pulling ? [...strings.list, strings.pulling] : strings.list;
     for (const s of all) this.string(s, S, unit, time);
     for (const id of this.plucks.keys()) if (!all.some((s) => s.id === id)) this.plucks.delete(id);

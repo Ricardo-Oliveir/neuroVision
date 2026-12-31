@@ -1,7 +1,6 @@
-// Desenho do piano: corpo preto, teclas de marfim e ébano, tecla afundando e feixe de luz.
-import { AREA, KEYS } from './keyboard.js';
-
-const COLORS = ['#ff6b9d', '#ffa64d', '#ffe066', '#6bf0a8', '#63d8ff', '#8c9bff', '#d28bff'];
+// Teclado colorido com as notas caindo, placar e mensagens.
+import { AREA, KEYS, NAMES, COLORS } from './keyboard.js';
+import { LEAD } from './player.js';
 
 function vertical(ctx, y0, y1, stops) {
   const g = ctx.createLinearGradient(0, y0, 0, y1);
@@ -16,85 +15,115 @@ function box(ctx, x, y, w, h, radii, fill) {
   ctx.fill();
 }
 
-export function drawPiano(ctx, keyboard, { x, y, w, h, unit: u }, time) {
+function text(ctx, value, x, y, size, color = '#fff', weight = 700) {
+  ctx.font = `${weight} ${size}px system-ui, sans-serif`;
+  ctx.fillStyle = color;
+  ctx.fillText(value, x, y);
+}
+
+export function drawPiano(ctx, keyboard, player, { x, y, w, h, unit: u }, time) {
   const top = y + AREA.top * h;
   const height = (AREA.bottom - AREA.top) * h;
-  const left = x + AREA.x0 * w;
-  const width = (AREA.x1 - AREA.x0) * w;
-  const lit = (note) => Math.max(0, 1 - (time - (keyboard.pressed.get(note) ?? -1e9)) / 550);
-  const color = (note) => COLORS['CDEFGAB'.indexOf(note[0])];
+  const lit = (note) => Math.max(0, 1 - (time - (keyboard.pressed.get(note) ?? -1e9)) / 450);
+  const lane = (note) => {
+    const key = KEYS.find((k) => k.note === note);
+    return { left: x + key.x0 * w, size: (key.x1 - key.x0) * w };
+  };
+  const next = player.playing ? player.next : null;
   ctx.save();
-
-  // Feixes de luz que sobem das teclas tocadas
-  ctx.globalCompositeOperation = 'lighter';
-  for (const key of KEYS) {
-    const hit = lit(key.note);
-    if (!hit) continue;
-    const kx = x + key.x0 * w;
-    const kw = (key.x1 - key.x0) * w;
-    const reach = h * 0.3 * (1.2 - hit * 0.4);
-    ctx.globalAlpha = hit * 0.75;
-    ctx.fillStyle = vertical(ctx, top - reach, top, [[0, `${color(key.note)}00`], [1, color(key.note)]]);
-    ctx.fillRect(kx, top - reach, kw, reach);
-    ctx.globalAlpha = hit;
-    ctx.fillStyle = '#fff';
-    ctx.font = `700 ${18 * u}px system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.fillText(key.note.replace('#', '♯'), kx + kw / 2, top - reach * (1 - hit) - 22 * u);
-  }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
-
-  // Corpo do instrumento
-  ctx.shadowColor = 'rgba(0,0,0,.65)';
-  ctx.shadowBlur = 24 * u;
-  ctx.shadowOffsetY = 8 * u;
-  box(ctx, left - 12 * u, top - 24 * u, width + 24 * u, height + 34 * u, 10 * u,
-    vertical(ctx, top - 24 * u, top + height, [[0, '#3a3f4b'], [0.08, '#15171d'], [1, '#08090c']]));
-  ctx.shadowColor = 'transparent';
-  ctx.fillStyle = '#b3142b'; // feltro vermelho
-  ctx.fillRect(left, top - 5 * u, width, 5 * u);
-
   ctx.textAlign = 'center';
-  ctx.font = `600 ${11 * u}px system-ui, sans-serif`;
-  for (const key of KEYS.filter((k) => !k.black)) {
-    const hit = lit(key.note);
-    const sink = hit > 0.45 ? 4 * u : 0;
-    const kx = x + key.x0 * w + 1.5 * u;
-    const kw = (key.x1 - key.x0) * w - 3 * u;
-    const radius = [0, 0, 7 * u, 7 * u];
-    box(ctx, kx, top, kw, height, radius, '#8d8a80'); // espessura da tecla
-    box(ctx, kx, top, kw, height - 8 * u + sink, radius,
-      vertical(ctx, top, top + height, [[0, '#c9c5ba'], [0.12, '#fffdf6'], [1, '#e9e5da']]));
-    if (hit) {
-      ctx.globalAlpha = hit * 0.8;
-      box(ctx, kx, top, kw, height - 8 * u + sink, radius, color(key.note));
-      ctx.globalAlpha = 1;
+
+  // Escurece a imagem para as notas aparecerem e marca as raias
+  ctx.fillStyle = 'rgba(5,6,14,.45)';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,.08)';
+  for (const key of KEYS) ctx.fillRect(x + key.x0 * w, y, 1, AREA.top * h);
+
+  // Notas caindo
+  if (player.playing) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, AREA.top * h);
+    ctx.clip();
+    const speed = (AREA.top * h) / LEAD; // pixels por segundo
+    for (const n of player.notes) {
+      if (n.state === 'hit') continue;
+      const bottom = top - (n.time - player.time) * speed;
+      const tall = Math.max(30 * u, n.length * speed - 8 * u);
+      if (bottom < y || bottom - tall > top) continue;
+      const { left, size } = lane(n.note);
+      const color = n.state === 'missed' ? '#6b6f7a' : COLORS[n.note[0]];
+      ctx.shadowColor = color;
+      ctx.shadowBlur = (n === next ? 26 : 12) * u;
+      box(ctx, left + size * 0.12, bottom - tall, size * 0.76, tall, 12 * u, color);
+      ctx.shadowBlur = 0;
+      box(ctx, left + size * 0.2, bottom - tall + 4 * u, size * 0.18, tall - 8 * u, 6 * u, 'rgba(255,255,255,.35)');
+      text(ctx, NAMES[n.note[0]], left + size / 2, bottom - 10 * u, 16 * u, '#10121a');
     }
-    ctx.fillStyle = '#4a4d55';
-    ctx.fillText(key.note, kx + kw / 2, top + height - 18 * u);
+    ctx.restore();
   }
 
-  for (const key of KEYS.filter((k) => k.black)) {
+  // Linha de acerto
+  ctx.shadowColor = '#fff';
+  ctx.shadowBlur = 14 * u;
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(x + AREA.x0 * w, top - 5 * u, (AREA.x1 - AREA.x0) * w, 4 * u);
+  ctx.shadowBlur = 0;
+
+  for (const key of KEYS) {
+    const { left, size } = lane(key.note);
+    const color = COLORS[key.note[0]];
     const hit = lit(key.note);
-    const sink = hit > 0.45 ? 3 * u : 0;
-    const kx = x + key.x0 * w;
-    const kw = (key.x1 - key.x0) * w;
-    const tall = height * 0.6;
-    ctx.shadowColor = 'rgba(0,0,0,.55)';
-    ctx.shadowBlur = 8 * u;
-    ctx.shadowOffsetY = 4 * u - sink;
-    box(ctx, kx, top, kw, tall + sink, [0, 0, 5 * u, 5 * u],
-      vertical(ctx, top, top + tall, [[0, '#050507'], [0.85, '#2a2d36'], [1, '#0c0d11']]));
-    ctx.shadowColor = 'transparent';
-    box(ctx, kx + kw * 0.18, top, kw * 0.64, tall - 10 * u + sink, [0, 0, 4 * u, 4 * u],
-      vertical(ctx, top, top + tall, [[0, '#101116'], [1, '#41454f']]));
-    if (hit) {
-      ctx.globalAlpha = hit;
-      box(ctx, kx + kw * 0.18, top, kw * 0.64, tall - 10 * u + sink, 4 * u, color(key.note));
+    const sink = hit > 0.4 ? 5 * u : 0;
+    const waiting = next?.note === key.note && next.time - player.time < 0.4;
+    const kx = left + 3 * u;
+    const kw = size - 6 * u;
+    box(ctx, kx, top + 5 * u, kw, height, 12 * u, 'rgba(0,0,0,.55)');
+    box(ctx, kx, top + sink, kw, height - 6 * u, 12 * u,
+      vertical(ctx, top, top + height, [[0, '#ffffff'], [1, '#d9dce6']]));
+    box(ctx, kx, top + sink + height - 6 * u - height * 0.3, kw, height * 0.3, [0, 0, 12 * u, 12 * u], color);
+    if (hit || waiting) {
+      ctx.globalAlpha = hit ? hit * 0.85 : 0.35 + 0.3 * Math.sin(time / 110);
+      box(ctx, kx, top + sink, kw, height - 6 * u, 12 * u, color);
       ctx.globalAlpha = 1;
     }
+    text(ctx, NAMES[key.note[0]], left + size / 2, top + sink + height * 0.56, 19 * u, '#222634');
+    if (hit) {
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = hit;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3 * u;
+      ctx.beginPath();
+      ctx.arc(left + size / 2, top, (1 - hit) * size * 0.8 + 10 * u, Math.PI, 0);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
   }
-  ctx.textAlign = 'start';
+
+  // Placar e mensagens
+  const middle = x + w / 2;
+  ctx.shadowColor = '#000';
+  ctx.shadowBlur = 8;
+  if (player.playing) {
+    const done = player.notes.filter((n) => n.state !== 'waiting').length / player.notes.length;
+    text(ctx, player.title, middle, y + h * 0.17, 17 * u);
+    if (player.mode !== 'ouvir') {
+      text(ctx, `acertos ${player.hits}   sequência ${player.streak}`, middle, y + h * 0.17 + 24 * u, 14 * u, '#ffe066');
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,255,255,.2)';
+    ctx.fillRect(x, y, w, 5 * u);
+    ctx.fillStyle = '#6bf0a8';
+    ctx.fillRect(x, y, w * done, 5 * u);
+  } else if (player.finished) {
+    text(ctx, 'Música concluída!', middle, y + h * 0.35, 34 * u, '#ffe066');
+    if (player.mode !== 'ouvir') {
+      text(ctx, `${player.hits} de ${player.notes.length} notas · ${player.mistakes} erros`, middle, y + h * 0.35 + 34 * u, 17 * u);
+    }
+  } else {
+    text(ctx, 'Escolha a música e aperte Tocar', middle, y + h * 0.35, 20 * u);
+    text(ctx, 'ou toque as teclas livremente', middle, y + h * 0.35 + 26 * u, 14 * u, '#c9d1d9', 500);
+  }
   ctx.restore();
 }

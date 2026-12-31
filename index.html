@@ -10,17 +10,25 @@
   <video id="video" playsinline muted></video>
   <canvas id="canvas" aria-label="Câmera com as mãos e as cordas"></canvas>
   <div id="intro">
-    <p>Faça pinça com as duas mãos e afaste para puxar uma corda. Solte os dedos para prendê-la no ar. Depois passe o dedo por ela para tocar. Há também bateria e teclado nos botões do topo.</p>
+    <p>Faça pinça com as duas mãos e afaste para puxar uma corda. Solte os dedos para prendê-la no ar. Depois passe o dedo por ela para tocar. No botão teclado, dá para tocar músicas com as notas caindo.</p>
     <button type="button" id="start">Começar</button>
     <p id="error" role="alert"></p>
   </div>
   <nav id="tools" hidden>
     <button type="button" data-mode="cordas" aria-pressed="true">cordas</button>
-    <button type="button" data-mode="bateria" aria-pressed="false">bateria</button>
     <button type="button" data-mode="teclado" aria-pressed="false">teclado</button>
     <button type="button" id="style">trocar visual</button>
     <button type="button" id="clear">limpar</button>
   </nav>
+  <div id="song" hidden>
+    <select id="song-name" aria-label="Música"></select>
+    <select id="song-mode" aria-label="Jeito de jogar">
+      <option value="aprender">Aprender (espera você)</option>
+      <option value="ritmo">No ritmo</option>
+      <option value="ouvir">Só ouvir</option>
+    </select>
+    <button type="button" id="play">Tocar</button>
+  </div>
   <div id="panel" hidden>
     <header>rastreamento ao vivo <span id="perf"></span></header>
     <div id="summary"></div>
