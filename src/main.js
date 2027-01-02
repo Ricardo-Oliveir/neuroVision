@@ -54,6 +54,10 @@ function handle(events, time) {
     else if (e.type === 'lost-hand') log('mão saiu da imagem', 'soltar');
     else if (e.type === 'pinch') log(`dedos se tocam, vão ${e.gap.toFixed(2)}`, 'pinça', '#67e8f9');
     else if (e.type === 'pull') log('pinça nas duas mãos', 'puxar corda', '#67e8f9');
+    else if (e.type === 'anchor') {
+      log('círculo', 'ponta presa', '#67e8f9');
+      audio.play('nylon', strings.scale.notes[0], 0.2);
+    } else if (e.type === 'cancel') log('corda cancelada', 'recomeçar');
     else if (e.type === 'stretch') audio.play('nylon', e.note, 0.15);
     else if (e.type === 'release') {
       const px = Math.round(e.string.length * video.videoHeight);
@@ -93,8 +97,7 @@ function advanceSong(time) {
 
 function setMode(next) {
   mode = next;
-  strings.pulling = null;
-  strings.pinches.clear();
+  strings.cancel();
   strings.tracker.reset();
   keyboard.reset();
   player.stop();
@@ -103,6 +106,7 @@ function setMode(next) {
     button.setAttribute('aria-pressed', button.dataset.mode === mode);
   }
   $('clear').hidden = mode !== 'cordas';
+  $('method').hidden = mode !== 'cordas';
   $('panel').hidden = !running || style === 'neon' || mode !== 'cordas';
 }
 
@@ -179,6 +183,7 @@ function stop(message = '') {
   tracker.reset();
   audio.stopAll();
   strings.clear();
+  strings.cancel();
   keyboard.reset();
   player.stop();
   $('song').hidden = true;
@@ -214,6 +219,10 @@ function fullscreen() {
 $('start').addEventListener('click', start);
 $('clear').addEventListener('click', () => clear('botão limpar'));
 $('style').addEventListener('click', switchStyle);
+$('method').addEventListener('click', () => {
+  strings.setMethod(strings.method === 'circulo' ? 'pinca' : 'circulo');
+  $('method').textContent = strings.method === 'circulo' ? 'criar: círculo' : 'criar: pinça';
+});
 for (const button of document.querySelectorAll('[data-mode]')) {
   button.addEventListener('click', () => setMode(button.dataset.mode));
 }

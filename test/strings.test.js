@@ -15,6 +15,7 @@ function hand(id, x, y, pinch = false) {
 }
 function session() {
   const s = new Strings();
+  s.setMethod('pinca');
   let time = 0;
   const run = (hands, n = 1) =>
     Array.from({ length: n }, () => s.update(hands, { aspect: 1.5, mirrored: false, time: (time += 33) })).flat();

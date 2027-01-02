@@ -1,6 +1,7 @@
 // Lógica das cordas (sem DOM nem áudio). Coordenadas na tela, em unidades da altura do vídeo:
 // x vai de 0 até `aspect`, y vai de 0 a 1. Comprimentos e ângulos ficam corretos.
 import { FingerTracker } from './FingerTracker.js';
+import { CircleDetector } from './circle.js';
 
 // Cada visual usa a escala do seu vídeo. Notas da mais aguda (corda curta) para a mais grave.
 export const SCALES = {
@@ -25,6 +26,9 @@ const PINCH_ON = 0.3;
 const PINCH_OFF = 0.48;
 const MARGIN = 0.008;
 const MIN_SPEED = 0.3; // alturas de tela por segundo, perpendicular à corda
+const ANCHOR_TIMEOUT = 8000; // desiste se o segundo círculo não vier
+const LOST_MS = 1200;
+const QUIET_MS = 700; // o resto do movimento de um círculo não conta como outro
 const ARM_MS = 350; // corda recém-criada não toca enquanto os dedos a soltam
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
@@ -39,13 +43,17 @@ export class Strings {
   constructor() {
     this.scale = SCALES.neon;
     this.tracker = new FingerTracker();
-    this.clear();
+    this.method = 'circulo'; // ou 'pinca'
     this.pinches = new Map();
+    this.circles = new Map();
+    this.clear();
   }
 
   clear() {
     this.list = [];
     this.pulling = null;
+    this.circles.clear();
+    this.quiet = new Map();
     this.created = 0;
     this.sides = new Map();
     this.lastHit = new Map();
@@ -71,7 +79,7 @@ export class Strings {
       const want = s.on ? s.gap < PINCH_OFF : s.gap < PINCH_ON && dist(w[0], w[8]) / palm > 1;
       // Exige quadros seguidos, para uma leitura ruim não criar nem soltar a corda.
       s.frames = want === s.on ? 0 : s.frames + 1;
-      if (s.frames >= (s.on ? 3 : 2)) {
+      if (this.method === 'pinca' && s.frames >= (s.on ? 3 : 2)) {
         s.on = want;
         s.frames = 0;
         if (s.on) events.push({ type: 'pinch', gap: s.gap });
@@ -89,7 +97,8 @@ export class Strings {
       }
     }
 
-    this.updatePull(aspect, time, events);
+    if (this.method === 'circulo') this.updateCircle(hands, toScreen, aspect, time, events);
+    else this.updatePull(aspect, time, events);
     this.updatePlucks(hands, aspect, mirrored, time, events);
     return events;
   }
@@ -127,6 +136,75 @@ export class Strings {
         hands: pinching.map(([handId]) => handId),
       };
       events.push({ type: 'pull' });
+    }
+  }
+
+  /** Troca o jeito de criar cordas, descartando o que estava pela metade. */
+  setMethod(method) {
+    this.method = method;
+    this.cancel();
+  }
+
+  cancel() {
+    this.pulling = null;
+    this.circles.clear();
+    this.pinches.clear();
+  }
+
+  /** Primeiro círculo prende uma ponta, o dedo arrasta a corda e o segundo círculo fecha. */
+  updateCircle(hands, toScreen, aspect, time, events) {
+    const size = Math.min(aspect, 1);
+    for (const hand of hands) {
+      if (!this.circles.has(hand.id)) this.circles.set(hand.id, new CircleDetector());
+      const tip = toScreen(hand.points[8]);
+      const detector = this.circles.get(hand.id);
+      let circle = null;
+      if (time < (this.quiet.get(hand.id) ?? 0)) detector.reset();
+      else circle = detector.add({ ...tip, t: time }, size);
+      if (circle) this.quiet.set(hand.id, time + QUIET_MS);
+      const s = this.pulling;
+
+      if (!s) {
+        if (!circle) continue;
+        const id = ++this.created;
+        const a = { x: circle.x, y: circle.y };
+        this.pulling = {
+          id,
+          a,
+          b: { ...a },
+          length: 0,
+          note: noteForLength(0, aspect, this.scale),
+          color: COLORS[(id - 1) % COLORS.length],
+          hands: [hand.id],
+          started: time,
+          seen: time,
+        };
+        events.push({ type: 'anchor' });
+        continue;
+      }
+      if (s.hands[0] !== hand.id) continue;
+      s.seen = time;
+      const b = circle ? { x: circle.x, y: circle.y } : tip;
+      const length = Math.hypot(b.x - s.a.x, b.y - s.a.y);
+      const note = noteForLength(length, aspect, this.scale);
+      if (note !== s.note && length / aspect >= MIN_LENGTH) events.push({ type: 'stretch', note });
+      Object.assign(s, { b, length, note });
+      if (!circle) continue;
+
+      this.pulling = null;
+      if (length / aspect < MIN_LENGTH) {
+        events.push({ type: 'cancel' }); // círculo no mesmo lugar desiste da corda
+        continue;
+      }
+      s.born = time;
+      this.list.push(s);
+      if (this.list.length > MAX_STRINGS) this.list.shift();
+      events.push({ type: 'release', string: s, number: this.list.length });
+    }
+    const s = this.pulling;
+    if (s && (time - s.seen > LOST_MS || time - s.started > ANCHOR_TIMEOUT)) {
+      this.pulling = null;
+      events.push({ type: 'cancel' });
     }
   }
 

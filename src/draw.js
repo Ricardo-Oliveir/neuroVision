@@ -77,6 +77,7 @@ export class Renderer {
 
     const rect = { x, y, w, h, unit };
     if (mode === 'teclado') drawPiano(ctx, keyboard, player, rect, time);
+    if (mode === 'cordas' && strings.method === 'circulo') this.circleGuide(strings, { x, y, w, h, unit }, S, time);
     if (neon) this.lights(hands, P, unit, time);
     for (const hand of neon ? [] : hands) {
       const pts = hand.points.map(P);
@@ -196,6 +197,51 @@ export class Renderer {
     this.ctx.beginPath();
     this.ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
     this.ctx.fill();
+  }
+
+  /** Mostra o traço do dedo, a ponta já presa e o que fazer em seguida. */
+  circleGuide(strings, { x, y, w, h, unit }, S, time) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const detector of strings.circles.values()) {
+      const pts = detector.points.filter((p) => performance.now() - p.t < 700);
+      if (pts.length < 2) continue;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const q = S(p);
+        if (i) ctx.lineTo(q.x, q.y);
+        else ctx.moveTo(q.x, q.y);
+      });
+      ctx.strokeStyle = 'rgba(255,255,255,.55)';
+      ctx.lineWidth = 3 * unit;
+      ctx.stroke();
+    }
+    if (strings.pulling) {
+      const a = S(strings.pulling.a);
+      ctx.strokeStyle = strings.pulling.color;
+      ctx.lineWidth = 2.5 * unit;
+      ctx.setLineDash([6 * unit, 6 * unit]);
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, (18 + 3 * Math.sin(time / 150)) * unit, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const hint = strings.pulling
+      ? 'Arraste o dedo e faça outro círculo para fechar'
+      : strings.list.length === 0
+        ? 'Faça um círculo pequeno com o dedo indicador'
+        : '';
+    if (hint) {
+      ctx.font = `600 ${Math.min(15 * unit, w / 25)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff';
+      ctx.shadowColor = '#000';
+      ctx.shadowBlur = 8;
+      ctx.fillText(hint, x + w / 2, y + h - 16 * unit);
+    }
+    ctx.restore();
   }
 
   circle(p, r, color) {

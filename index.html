@@ -10,13 +10,14 @@
   <video id="video" playsinline muted></video>
   <canvas id="canvas" aria-label="Câmera com as mãos e as cordas"></canvas>
   <div id="intro">
-    <p>Faça pinça com as duas mãos e afaste para puxar uma corda. Solte os dedos para prendê-la no ar. Depois passe o dedo por ela para tocar. No botão teclado, dá para tocar músicas com as notas caindo.</p>
+    <p>Faça um pequeno círculo com o dedo indicador, arraste e faça outro círculo para fechar a corda. Depois passe o dedo por ela para tocar. No botão teclado, dá para tocar músicas com as notas caindo.</p>
     <button type="button" id="start">Começar</button>
     <p id="error" role="alert"></p>
   </div>
   <nav id="tools" hidden>
     <button type="button" data-mode="cordas" aria-pressed="true">cordas</button>
     <button type="button" data-mode="teclado" aria-pressed="false">teclado</button>
+    <button type="button" id="method">criar: círculo</button>
     <button type="button" id="style">trocar visual</button>
     <button type="button" id="clear">limpar</button>
   </nav>
